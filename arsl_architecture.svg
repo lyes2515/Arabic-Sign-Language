@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1060" width="1500" height="1060" font-family="'Noto Sans','Liberation Sans',Arial,Helvetica,'DejaVu Sans',sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<title>Inference-time architecture of the multimodal agentic Arabic Sign Language system</title>
+<desc>Input images, preprocessing, CNN, RNN hosted in an MCP server (tools and resources), called by a rule-based agent and an LLM agent; worked example and results below.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+<rect width="1500" height="1060" fill="#fff"/>
+<rect x="10" y="48" width="160" height="212" rx="10" fill="#EDEDED" stroke="#666666" stroke-width="2"/>
+<text x="90" y="75" font-size="22" font-weight="700" fill="#222" text-anchor="middle">Input</text>
+<text x="90" y="103" font-size="20" fill="#222" text-anchor="middle">sign images</text>
+<text x="90" y="127" font-size="20" fill="#222" text-anchor="middle">1 … N</text>
+<text x="90" y="151" font-size="20" fill="#222" text-anchor="middle">ArASL: 32</text>
+<text x="90" y="175" font-size="20" fill="#222" text-anchor="middle">Arabic letter</text>
+<text x="90" y="199" font-size="20" fill="#222" text-anchor="middle">classes</text>
+<text x="90" y="223" font-size="20" fill="#222" text-anchor="middle">photo or</text>
+<text x="90" y="247" font-size="20" fill="#222" text-anchor="middle">dataset file</text>
+<rect x="260" y="12" width="670" height="788" rx="16" fill="#F6F0FB" stroke="#6A3FA0" stroke-width="3.5"/>
+<text x="276" y="38" font-size="20" font-weight="700" fill="#3B1E63" text-anchor="start">MCP server «arsl» · Python · stdio · hosts the CNN and RNN</text>
+<rect x="280" y="56" width="316" height="196" rx="10" fill="#F3F8FD" stroke="#1F5FA8" stroke-width="2"/>
+<text x="292" y="83" font-size="22" font-weight="700" fill="#0F3A6B" text-anchor="start">Preprocessing</text>
+<text x="292" y="109" font-size="20" fill="#0F3A6B" text-anchor="start">Photo: gray → tone match</text>
+<text x="292" y="133" font-size="20" fill="#0F3A6B" text-anchor="start">(bg 0.822, std 0.167)</text>
+<text x="292" y="157" font-size="20" fill="#0F3A6B" text-anchor="start">File: polarity fix</text>
+<text x="292" y="181" font-size="20" fill="#0F3A6B" text-anchor="start">(flip if border is dark)</text>
+<text x="292" y="205" font-size="20" fill="#0F3A6B" text-anchor="start">Then pad to square,</text>
+<text x="292" y="229" font-size="20" fill="#0F3A6B" text-anchor="start">resize 64×64, scale [0,1]</text>
+<path d="M310,252 L310,308" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="322" y="286" font-size="20" fill="#222" text-anchor="start" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">64×64×1 image</text>
+<rect x="280" y="308" width="316" height="232" rx="10" fill="#E8F1FB" stroke="#1F5FA8" stroke-width="2"/>
+<text x="292" y="335" font-size="22" font-weight="700" fill="#0F3A6B" text-anchor="start">CNN · Phase 1</text>
+<text x="292" y="361" font-size="20" fill="#0F3A6B" text-anchor="start">Input 64×64×1</text>
+<text x="292" y="385" font-size="20" fill="#0F3A6B" text-anchor="start">3 blocks Conv3×3+BN+ReLU:</text>
+<text x="292" y="409" font-size="20" fill="#0F3A6B" text-anchor="start">32×2, 64×2, 128×1 filters,</text>
+<text x="292" y="433" font-size="20" fill="#0F3A6B" text-anchor="start">each + MaxPool + Dropout</text>
+<text x="292" y="457" font-size="20" fill="#0F3A6B" text-anchor="start">Flatten → Dense 256 (ReLU)</text>
+<text x="292" y="481" font-size="20" fill="#0F3A6B" text-anchor="start">→ Dropout → Dense 32 softmax</text>
+<text x="292" y="505" font-size="20" fill="#0F3A6B" text-anchor="start">Final v2: strong-aug fine-</text>
+<text x="292" y="529" font-size="20" fill="#0F3A6B" text-anchor="start">tune (30% of batch clean)</text>
+<path d="M310,540 L310,596" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#ah)"/>
+<text x="322" y="563" font-size="20" fill="#222" text-anchor="start" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">32 probs per letter</text>
+<text x="322" y="586" font-size="20" fill="#222" text-anchor="start" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">relayed by the agent</text>
+<rect x="280" y="596" width="316" height="186" rx="10" fill="#E6F5EA" stroke="#2E7D4F" stroke-width="2"/>
+<text x="292" y="623" font-size="22" font-weight="700" fill="#143F27" text-anchor="start">RNN · Phase 2 (GRU)</text>
+<text x="292" y="649" font-size="20" fill="#143F27" text-anchor="start">Input 10×32, zero-padded</text>
+<text x="292" y="673" font-size="20" fill="#143F27" text-anchor="start">Masking → BiGRU, 64 units</text>
+<text x="292" y="697" font-size="20" fill="#143F27" text-anchor="start">→ Dropout 0.3</text>
+<text x="292" y="721" font-size="20" fill="#143F27" text-anchor="start">→ concat with input (skip)</text>
+<text x="292" y="745" font-size="20" fill="#143F27" text-anchor="start">→ Dense 32 softmax per step</text>
+<text x="292" y="769" font-size="20" fill="#143F27" text-anchor="start">&gt; 10 signs: overlap windows</text>
+<path d="M170,154 L280,154" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="215" y="112" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">images</text>
+<text x="215" y="135" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">(1 … N)</text>
+<rect x="615" y="56" width="290" height="178" rx="12" fill="#FFFFFF" stroke="#6A3FA0" stroke-width="2"/>
+<text x="627" y="80" font-size="20" font-weight="700" fill="#3B1E63" text-anchor="start">Resources</text>
+<polygon points="627,90 875,90 893,108 893,152 627,152" fill="#FBF7FE" stroke="#6A3FA0" stroke-width="2"/>
+<polyline points="875,90 875,108 893,108" fill="none" stroke="#6A3FA0" stroke-width="2"/>
+<text x="639" y="117" font-size="20" font-weight="700" fill="#3B1E63" text-anchor="start">arsl://letters</text>
+<text x="639" y="143" font-size="20" fill="#3B1E63" text-anchor="start">32 classes → letters</text>
+<polygon points="627,160 875,160 893,178 893,222 627,222" fill="#FBF7FE" stroke="#6A3FA0" stroke-width="2"/>
+<polyline points="875,160 875,178 893,178" fill="none" stroke="#6A3FA0" stroke-width="2"/>
+<text x="639" y="187" font-size="20" font-weight="700" fill="#3B1E63" text-anchor="start">arsl://dictionary</text>
+<text x="639" y="213" font-size="20" fill="#3B1E63" text-anchor="start">301 words + classes</text>
+<rect x="615" y="250" width="290" height="528" rx="12" fill="#FFFFFF" stroke="#6A3FA0" stroke-width="2"/>
+<text x="627" y="274" font-size="20" font-weight="700" fill="#3B1E63" text-anchor="start">Tools</text>
+<rect x="627" y="286" width="266" height="184" rx="10" fill="#E7DBF4" stroke="#6A3FA0" stroke-width="2"/>
+<text x="639" y="313" font-size="20" font-weight="700" fill="#3B1E63" text-anchor="start">recognize_sign</text>
+<text x="639" y="339" font-size="20" fill="#3B1E63" text-anchor="start">in: image_path,</text>
+<text x="639" y="363" font-size="20" fill="#3B1E63" text-anchor="start">      is_photo</text>
+<text x="639" y="387" font-size="20" fill="#3B1E63" text-anchor="start">out: class, letter,</text>
+<text x="639" y="411" font-size="20" fill="#3B1E63" text-anchor="start">confidence, top3,</text>
+<text x="639" y="435" font-size="20" fill="#3B1E63" text-anchor="start">probabilities (32)</text>
+<rect x="627" y="482" width="266" height="136" rx="10" fill="#E7DBF4" stroke="#6A3FA0" stroke-width="2"/>
+<text x="639" y="509" font-size="20" font-weight="700" fill="#3B1E63" text-anchor="start">compose_word</text>
+<text x="639" y="535" font-size="20" fill="#3B1E63" text-anchor="start">in: probabilities</text>
+<text x="639" y="559" font-size="20" fill="#3B1E63" text-anchor="start">      (n×32, n ≤ 50)</text>
+<text x="639" y="583" font-size="20" fill="#3B1E63" text-anchor="start">out: word, classes,</text>
+<text x="639" y="607" font-size="20" fill="#3B1E63" text-anchor="start">confidences</text>
+<rect x="627" y="630" width="266" height="136" rx="10" fill="#E7DBF4" stroke="#6A3FA0" stroke-width="2"/>
+<text x="639" y="657" font-size="20" font-weight="700" fill="#3B1E63" text-anchor="start">check_dictionary</text>
+<text x="639" y="683" font-size="20" fill="#3B1E63" text-anchor="start">in: probabilities</text>
+<text x="639" y="707" font-size="20" fill="#3B1E63" text-anchor="start">      (n×32)</text>
+<text x="639" y="731" font-size="20" fill="#3B1E63" text-anchor="start">out: found, word,</text>
+<text x="639" y="755" font-size="20" fill="#3B1E63" text-anchor="start">changed_positions</text>
+<path d="M596,154 L606,154 L606,424 L596,424" fill="none" stroke="#6A3FA0" stroke-width="2.5"/>
+<path d="M606,378 L627,378" fill="none" stroke="#6A3FA0" stroke-width="2.5"/>
+<path d="M596,689 L606,689 L606,550 L627,550" fill="none" stroke="#6A3FA0" stroke-width="2.5"/>
+<rect x="10" y="548" width="240" height="236" rx="10" fill="#EDEDED" stroke="#666666" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="22" y="575" font-size="20" font-weight="700" fill="#222" text-anchor="start">Training only</text>
+<text x="22" y="601" font-size="20" fill="#222" text-anchor="start">RNN trained on the</text>
+<text x="22" y="625" font-size="20" fill="#222" text-anchor="start">CNN's own probability</text>
+<text x="22" y="649" font-size="20" fill="#222" text-anchor="start">vectors; noise drawn</text>
+<text x="22" y="673" font-size="20" fill="#222" text-anchor="start">from the CNN's real</text>
+<text x="22" y="697" font-size="20" fill="#222" text-anchor="start">confusions; 20k Arabic</text>
+<text x="22" y="721" font-size="20" fill="#222" text-anchor="start">word list; feeds noisy</text>
+<text x="22" y="745" font-size="20" fill="#222" text-anchor="start">10×32 sequences  →</text>
+<path d="M250,689 L280,689" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#ah)"/>
+<rect x="1140" y="12" width="340" height="362" rx="10" fill="#FDEBD6" stroke="#C26A12" stroke-width="2"/>
+<text x="1152" y="39" font-size="22" font-weight="700" fill="#5E3206" text-anchor="start">Rule-based SignAgent</text>
+<text x="1152" y="67" font-size="20" fill="#5E3206" text-anchor="start">1 image → CNN only</text>
+<text x="1152" y="91" font-size="20" fill="#5E3206" text-anchor="start">2+ images → CNN, then RNN</text>
+<text x="1152" y="115" font-size="20" fill="#5E3206" text-anchor="start">Min confidence &lt; 0.95 →</text>
+<text x="1152" y="139" font-size="20" fill="#5E3206" text-anchor="start">dictionary check, run by the</text>
+<text x="1152" y="163" font-size="20" fill="#5E3206" text-anchor="start">agent from the resources:</text>
+<text x="1152" y="187" font-size="20" fill="#5E3206" text-anchor="start">accept a word only if it</text>
+<text x="1152" y="211" font-size="20" fill="#5E3206" text-anchor="start">changes ≤ half the letters,</text>
+<text x="1152" y="235" font-size="20" fill="#5E3206" text-anchor="start">only ones the CNN was unsure of</text>
+<text x="1152" y="259" font-size="20" fill="#5E3206" text-anchor="start">Final word = CNN word if all</text>
+<text x="1152" y="283" font-size="20" fill="#5E3206" text-anchor="start">letters ≥ 0.95, else RNN word;</text>
+<text x="1152" y="307" font-size="20" fill="#5E3206" text-anchor="start">a dictionary match overrides</text>
+<rect x="1140" y="388" width="340" height="262" rx="10" fill="#FDEBD6" stroke="#C26A12" stroke-width="2"/>
+<text x="1152" y="415" font-size="22" font-weight="700" fill="#5E3206" text-anchor="start">LLM agent (Gemini)</text>
+<text x="1152" y="443" font-size="20" fill="#5E3206" text-anchor="start">function-calling loop</text>
+<text x="1152" y="467" font-size="20" fill="#5E3206" text-anchor="start">The model chooses the MCP</text>
+<text x="1152" y="491" font-size="20" fill="#5E3206" text-anchor="start">tools, following the same</text>
+<text x="1152" y="515" font-size="20" fill="#5E3206" text-anchor="start">rules as in its system prompt</text>
+<text x="1152" y="539" font-size="20" fill="#5E3206" text-anchor="start">Refers to images by number;</text>
+<text x="1152" y="563" font-size="20" fill="#5E3206" text-anchor="start">probability vectors stay on</text>
+<text x="1152" y="587" font-size="20" fill="#5E3206" text-anchor="start">the client side</text>
+<text x="1152" y="611" font-size="20" fill="#5E3206" text-anchor="start">Reply: FINAL / SOURCE /</text>
+<text x="1152" y="635" font-size="20" fill="#5E3206" text-anchor="start">short explanation</text>
+<path d="M1140,150 L905,150" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="1035" y="98" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">reads JSON:</text>
+<text x="1035" y="121" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">dictionary +</text>
+<text x="1035" y="144" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">letters</text>
+<path d="M1140,312 L905,312" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="1035" y="236" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">recognize_sign ×N:</text>
+<text x="1035" y="259" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">image_path, is_photo</text>
+<text x="1035" y="342" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">compose_word:</text>
+<text x="1035" y="365" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">n×32 probabilities</text>
+<path d="M1140,520 L905,520" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="1035" y="446" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">image numbers 1…N</text>
+<text x="1035" y="469" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">(client maps them to</text>
+<text x="1035" y="492" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">paths and vectors)</text>
+<text x="1035" y="548" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">recognize_sign,</text>
+<text x="1035" y="571" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">compose_word,</text>
+<text x="1035" y="594" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">check_dictionary</text>
+<rect x="1140" y="704" width="340" height="108" rx="10" fill="#EDEDED" stroke="#666666" stroke-width="2"/>
+<text x="1310.0" y="731" font-size="22" font-weight="700" fill="#222" text-anchor="middle">Output</text>
+<text x="1310.0" y="759" font-size="20" fill="#222" text-anchor="middle">letter or word</text>
+<text x="1310.0" y="783" font-size="20" fill="#222" text-anchor="middle">source: CNN, RNN or dictionary</text>
+<text x="1310.0" y="807" font-size="20" fill="#222" text-anchor="middle">+ short interpretation</text>
+<path d="M1200,650 L1200,704" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="1214" y="672" font-size="20" fill="#222" text-anchor="start" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">FINAL, SOURCE, explanation</text>
+<path d="M1480,193 L1492,193 L1492,758 L1480,758" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="10" y="825" width="26" height="20" rx="5" fill="#EDEDED" stroke="#666666" stroke-width="2"/>
+<text x="44" y="842" font-size="20" fill="#222" text-anchor="start">Data</text>
+<rect x="114.25" y="825" width="26" height="20" rx="5" fill="#E8F1FB" stroke="#1F5FA8" stroke-width="2"/>
+<text x="148.25" y="842" font-size="20" fill="#222" text-anchor="start">CNN</text>
+<rect x="217.296875" y="825" width="26" height="20" rx="5" fill="#E6F5EA" stroke="#2E7D4F" stroke-width="2"/>
+<text x="251.296875" y="842" font-size="20" fill="#222" text-anchor="start">RNN</text>
+<rect x="320.140625" y="825" width="26" height="20" rx="5" fill="#E7DBF4" stroke="#6A3FA0" stroke-width="2"/>
+<text x="354.140625" y="842" font-size="20" fill="#222" text-anchor="start">MCP server</text>
+<rect x="487.046875" y="825" width="26" height="20" rx="5" fill="#FDEBD6" stroke="#C26A12" stroke-width="2"/>
+<text x="521.046875" y="842" font-size="20" fill="#222" text-anchor="start">Agents</text>
+<polygon points="612.5625,825 628.5625,825 636.5625,833 636.5625,845 612.5625,845" fill="#FBF7FE" stroke="#6A3FA0" stroke-width="2"/>
+<text x="644.5625" y="842" font-size="20" fill="#222" text-anchor="start">Resource</text>
+<path d="M757.046875,835 L801.046875,835" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="809.046875" y="842" font-size="20" fill="#222" text-anchor="start">Data flow</text>
+<path d="M923.953125,835 L967.953125,835" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<text x="975.953125" y="842" font-size="20" fill="#222" text-anchor="start">Call + result</text>
+<path d="M1111.421875,835 L1155.421875,835" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#ah)"/>
+<text x="1163.421875" y="842" font-size="20" fill="#222" text-anchor="start">Via agent / training only</text>
+<rect x="52" y="858" width="205" height="88" rx="10" fill="#EDEDED" stroke="#666666" stroke-width="2"/>
+<text x="154.5" y="882" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">Worked example</text>
+<text x="154.5" y="916" font-size="22" fill="#222222" text-anchor="middle">4 sign photos</text>
+<rect x="347" y="858" width="205" height="88" rx="10" fill="#E8F1FB" stroke="#1F5FA8" stroke-width="2"/>
+<text x="449.5" y="882" font-size="20" font-weight="700" fill="#0F3A6B" text-anchor="middle">CNN reads</text>
+<text x="449.5" y="916" font-size="30" fill="#0F3A6B" text-anchor="middle" direction="rtl" unicode-bidi="embed" xml:lang="ar" font-family="'Noto Naskh Arabic','Amiri','Scheherazade New','Traditional Arabic','DejaVu Sans',serif">كثاب</text>
+<text x="396.2734375" y="938" font-size="20" fill="#0F3A6B" text-anchor="start">letter 2 →</text>
+<text x="494.234375" y="940" font-size="22" fill="#0F3A6B" text-anchor="middle" direction="rtl" unicode-bidi="embed" xml:lang="ar" font-family="'Noto Naskh Arabic','Amiri','Scheherazade New','Traditional Arabic','DejaVu Sans',serif">ث</text>
+<rect x="642" y="858" width="205" height="88" rx="10" fill="#E6F5EA" stroke="#2E7D4F" stroke-width="2"/>
+<text x="744.5" y="882" font-size="20" font-weight="700" fill="#143F27" text-anchor="middle">RNN reads</text>
+<text x="744.5" y="916" font-size="30" fill="#143F27" text-anchor="middle" direction="rtl" unicode-bidi="embed" xml:lang="ar" font-family="'Noto Naskh Arabic','Amiri','Scheherazade New','Traditional Arabic','DejaVu Sans',serif">كتاب</text>
+<rect x="937" y="858" width="205" height="88" rx="10" fill="#FDEBD6" stroke="#C26A12" stroke-width="2"/>
+<text x="1039.5" y="882" font-size="20" font-weight="700" fill="#5E3206" text-anchor="middle">Dictionary check</text>
+<text x="1039.5" y="916" font-size="30" fill="#5E3206" text-anchor="middle" direction="rtl" unicode-bidi="embed" xml:lang="ar" font-family="'Noto Naskh Arabic','Amiri','Scheherazade New','Traditional Arabic','DejaVu Sans',serif">كتاب</text>
+<text x="1039.5" y="938" font-size="20" fill="#5E3206" text-anchor="middle">confirmed</text>
+<rect x="1232" y="858" width="205" height="88" rx="10" fill="#EDEDED" stroke="#666666" stroke-width="2"/>
+<text x="1334.5" y="882" font-size="20" font-weight="700" fill="#222222" text-anchor="middle">Output: FINAL</text>
+<text x="1334.5" y="916" font-size="30" fill="#222222" text-anchor="middle" direction="rtl" unicode-bidi="embed" xml:lang="ar" font-family="'Noto Naskh Arabic','Amiri','Scheherazade New','Traditional Arabic','DejaVu Sans',serif">كتاب</text>
+<text x="1334.5" y="938" font-size="20" fill="#222222" text-anchor="middle">SOURCE: dictionary</text>
+<path d="M257,926 L347,926" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="302.0" y="901" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">4 images</text>
+<path d="M552,926 L642,926" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="597.0" y="878" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">4×32</text>
+<text x="597.0" y="901" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">probs</text>
+<path d="M847,926 L937,926" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="892.0" y="878" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">min conf</text>
+<text x="892.0" y="901" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">0.578</text>
+<path d="M1142,926 L1232,926" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="1187.0" y="878" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">word +</text>
+<text x="1187.0" y="901" font-size="20" fill="#222" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">source</text>
+<rect x="10" y="956" width="470" height="92" rx="10" fill="#EDEDED" stroke="#666666" stroke-width="2"/>
+<text x="22" y="983" font-size="20" font-weight="700" fill="#222" text-anchor="start">CNN, ArASL held-out test set</text>
+<text x="22" y="1009" font-size="20" fill="#222" text-anchor="start">(8,108 images)</text>
+<text x="22" y="1035" font-size="20" fill="#222" text-anchor="start">98.3% clean · 94.7% hard-augmented</text>
+<rect x="490" y="956" width="1000" height="92" rx="10" fill="#EDEDED" stroke="#666666" stroke-width="2"/>
+<text x="502" y="983" font-size="20" font-weight="700" fill="#222" text-anchor="start">301 words spelled with 32 real photos (one per letter)</text>
+<text x="502" y="1009" font-size="20" fill="#222" text-anchor="start">CNN only 51.5% · CNN + RNN 50.2%</text>
+<text x="502" y="1035" font-size="20" fill="#222" text-anchor="start">Rule-based agent: 94.0% (word in dictionary) · 45.8% (word not in dictionary)</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmYzA5MWYwZC1jMDQ0LTQyMGYtOWFjNi1iNTgwMTgwZGIzMWQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaK3Vowl/fxuhE2Sn9cuGGUsAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo1OWU3NDI1NS1kODM1LTQ4M2UtYjNhYi05ZTU1NDY4MDY2OGNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNok+hl6Er9qjyQy7V/DCZAeQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggExMJBNCF6twQAM9Io0iXWnjpCtcnDyXfuQN1nC/8g0WkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaGFyKufM6bAj8wqb/012qqAAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIMhoW0pBGwNzjEU05G8AZ46Nxh0XZQDFOvO91ua6UuNFZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GVsQZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmZjMDkxZjBkLWMwNDQtNDIwZi05YWM2LWI1ODAxODBkYjMxZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjhkNjY3ZjBkLTczZDktNDM5ZS05ZjI0LTdmZjExOTIzNTc5OXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCATEwkE0IXq3BAAz0ijSJdaeOkK1ycPJd+5A3WcL/yDRaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggPmUp3rBsLY2/4cMCLsiNAdZBdn7ByYEVSJYdPzc4VuWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg4Jn9ogrJsDs8q499diKLMP4ZLa9B4Dk7JVDsjO9ijIB0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQGkqyshv5oXYT54CvxDs9se3GYtcnYhIoJ026OTeS4TBX9Xoa5RVu4jVIIM42tDNSlkTyfVzhr92eaRtnACw8Rk=</c2pa:manifest></metadata></svg>
