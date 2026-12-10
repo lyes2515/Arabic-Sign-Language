@@ -5,4 +5,4 @@
 3. produce a textual interpretation
 4. access resources through MCP, with a rule-based agent and LLM agent (Gemini 3.6 flash) deciding which tools to use
 
-⚠️ The system's working pipeline can be viewed in the arsl_architecture.svg file
+## ⚠️ The system's working pipeline can be viewed in the arsl_architecture.svg file
